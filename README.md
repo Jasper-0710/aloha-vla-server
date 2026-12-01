@@ -2,6 +2,12 @@
 
 GPU 服务加载模型后提供 `aloha.vla.v1` HTTP 接口。机器人客户端采集三路 RGB 图像和 14 维双臂状态，将当前观测和语言指令发给服务，再读取返回的双臂动作段。服务端负责模型加载、图像与状态预处理、模型推理和动作换算。机器人客户端负责实机的初始对齐、限位检查和动作下发。
 
+## DreamZero（新增独立入口，不影响 ACT）
+
+DreamZero 使用 **`./serve_dreamzero.sh`**，默认 HTTP **8001**；ACT 继续使用 `./serve.sh` 和原来的默认8000。模型加载器、checkpoint、Python环境和进程分开，只共享机器人HTTP协议。支持机器人直接请求服务器IP。
+
+服务器启动、同步代码、机器人请求及限制见 **[DREAMZERO.md](DREAMZERO.md)**。不要把 DreamZero `checkpoint-N/` 交给 ACT 的默认 `serve.sh`，也不要把 ACT `.ckpt` 交给 DreamZero 入口。
+
 ## 启动 ACT 并切换权重
 
 在 GPU 电脑的服务端目录运行以下命令。启动成功后会打印 `ALOHA VLA READY`。
