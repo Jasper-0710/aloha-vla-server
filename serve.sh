@@ -8,3 +8,6 @@ if [[ -z ${ALOHA_VLA_GPU_PYTHON:-} && ! -x "$gpu_python" ]]; then
 fi
 export PYTHONPATH="$server_root${PYTHONPATH:+:$PYTHONPATH}"
 exec "$gpu_python" -B -m aloha_vla_server "$@"
+
+
+
