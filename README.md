@@ -162,7 +162,7 @@ ssh -NT -o ExitOnForwardFailure=yes \
   -R 127.0.0.1:18000:127.0.0.1:8000 "robot@$robot_addr"
 ```
 
-在机器人电脑的客户端目录先读取模型信息，再用 LeRobot Parquet 文件的一行观测测试模型响应。`--probe` 和 `--episode` 都可以在 ROS 停止时运行。内置 ACT 的 `prompt_required` 为 `false`，可省略 `--prompt`。
+在机器人电脑的客户端目录先读取模型信息，再用 LeRobot Parquet 文件的一行观测测试模型响应。`--probe` 和 `--episode` 都可以在 ROS 停止时运行。`--episode` 需要客户端环境安装 Pillow 和 PyArrow。Parquet 文件需包含 `observation.state`、`episode_index`、`frame_index`，以及三个 `observation.images.<相机名>` 列中的内嵌图像字节。内置 ACT 的 `prompt_required` 为 `false`，可省略 `--prompt`。
 
 ```bash
 ./run.sh --backend http --endpoint http://127.0.0.1:18000 --probe
