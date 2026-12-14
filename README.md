@@ -185,3 +185,28 @@ ssh -NT -o ExitOnForwardFailure=yes \
 ## 兼容旧 ACT TCP 客户端
 
 使用 `./serve.sh --backend act-tcp --port 18865 --checkpoint /path/to/best.ckpt`。对应的反向隧道为 `-R 127.0.0.1:8765:127.0.0.1:18865`，机器人客户端参数为 `--backend act-tcp --endpoint tcp://127.0.0.1:8765`。
+
+
+
+#####################################################################
+
+
+已用合并后的仓库代码验证指定权重：第 7500 步模型加载成功，完成预热并输出 ALOHA VLA READY。用 flip_150 第 0 帧发起的 HTTP 推理返回了有限的 [50, 14] 动作；本次模型耗时约 299 ms，往返约 338 ms。测试服务已关闭，仓库无新增改动。这是离线推理验证，未连接机器人。
+
+终端 1：启动模型服务
+cd /home/ubuntu/VLA_Add_Box/aloha-vla-server
+ALOHA_VLA_GPU_PYTHON=/home/ubuntu/VLA_Add_Box/aloha_pillow_inference_lingbot_v2/.venv/bin/python \
+bash serve_lingbot.sh \
+  --checkpoint /home/ubuntu/VLA_Add_Box/aloha_pillow_inference_lingbot_v2/models/global_step_7500_wp/hf_ckpt \
+  --precision bf16 \
+  --num-steps 10 \
+  --port 8000
+等待出现 ALOHA VLA READY http 127.0.0.1:8000；首次预热可能需要几分钟。
+终端 2：建立机器人 18001 隧道
+
+cd /home/ubuntu/VLA_Add_Box/aloha-vla-server
+PILLOW_ROBOT_SSH='robot@192.168.3.51' \
+ALOHA_VLA_ROBOT_PORT=18001 \
+bash scripts/tunnel.sh
+
+隧道建立后，机器人端使用 http://127.0.0.1:18001。
