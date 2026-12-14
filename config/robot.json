@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "task": "flip_the_pillow",
+  "physical_camera_mapping_verified": false,
+  "state_action_mapping_verified": false,
+  "camera_cache_mapping": {
+    "cam_high": "video_overhead",
+    "cam_left_wrist": "video_left",
+    "cam_right_wrist": "video_right"
+  },
+  "reference_ros_devices": {
+    "cam_high": "/dev/cam_high",
+    "cam_left_wrist": "/dev/cam_left_wrist",
+    "cam_right_wrist": "/dev/cam_right_wrist"
+  },
+  "native_image_shape": [
+    480,
+    640,
+    3
+  ],
+  "shared_source_color": "BGR",
+  "joint_order_per_arm": [
+    "waist",
+    "shoulder",
+    "elbow",
+    "forearm_roll",
+    "wrist_angle",
+    "wrist_rotate"
+  ],
+  "notes": "2026-11-19: default ROS image topics match record_episodes_hf.py / ImageRecorder. Headers are ROS publication wall-clock stamps, not exposure timestamps. Site physical camera and state/action verification remain pending.",
+  "camera_source": "ros",
+  "camera_ros_topics": {
+    "cam_high": "/usb_cam_high/image_raw",
+    "cam_left_wrist": "/usb_cam_left_wrist/image_raw",
+    "cam_right_wrist": "/usb_cam_right_wrist/image_raw"
+  }
+}

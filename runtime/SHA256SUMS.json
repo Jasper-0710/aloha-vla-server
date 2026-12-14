@@ -1,0 +1,16 @@
+{
+  "flash-aloha/src/config/__init__.py": "e2e36a6bf3d332f4368d88bd6c32942bac8a6eb597f0626126d320594ebe3c91",
+  "flash-aloha/src/config/paths.py": "85a773ea0254be9ab21726c3a742ad2b13732bb2d07e39ac61a2e2c9371dc56d",
+  "flash-aloha/src/contracts/__init__.py": "2863a354eafa9cd95918e6eeed88e42723b797d912657c6d26deb17103ab2415",
+  "flash-aloha/src/contracts/standard_capture.py": "22b7e195c5779756b53aee5989efb42016122864da20d85adea42c63544c077b",
+  "flash-aloha/src/contracts/standard_image_processing.py": "fbddd500ef2bd32e4aee43e47339a2de7d0a3c517633d5286fdb5b77a1337d18",
+  "flash-aloha/src/contracts/capture_gc.py": "8e408c8b1fabbdd2258c4a2c01c2ab410aa005958773359ab6ebaa6fa4e7507c",
+  "flash-aloha/src/camera_utils/__init__.py": "04c850ee88db07110bbdd2db3d58a0281c49a47aa235d8285e49d3c6e2464f4d",
+  "flash-aloha/src/camera_utils/capture.py": "83c26832001aadc3e1d341524955525e0cc3c6ba1c730925b0ec0cbe7f79c8fc",
+  "flash-aloha/src/camera_utils/camera_timing.py": "a6ef63f8d0e70c7b9443c8190c89a3357b3a4dda2c1c0a8da67176f2151b6c5a",
+  "flash-aloha/src/camera_utils/robotmq_camera_cache.py": "f71184a7ae0f69880b2a452946509334fb371ff21a547a71b606ed44d3a8caf7",
+  "flash-aloha/src/camera_utils/camera_server.py": "9b7621edfb7720ea6a908d9b16fd9dd2bda158b30e06174b36d898d5495ff5a0",
+  "flash-aloha/AGENTS.md": "8b5851a6232e8cfb2326631667963794bdefac5d87c8338e9673f88ee9cde041",
+  "flash-aloha/docs/recording_timestamps.md": "3ac573d237d20b33539e05b100789eede0f4e4a39272ea7d595e9271bf2c35e1",
+  "flash-aloha/docs/image_preprocessing.md": "d475fe9828f95a5c9c7fd4a57cee10bc5019dd1b23bb2ed895270fb1258c4548"
+}

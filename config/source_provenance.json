@@ -1,0 +1,16 @@
+{
+  "source": "/home/ubuntu/VLA_Add_Box/aloha_pillow_inference_pi0.5",
+  "unchanged_robot_modules": {
+    "alignment.py": "8d1d65af76db43a2c5905dcb4d8c4901f819a3fc9ff77cc209f38d1c94c465db",
+    "control.py": "6ff437065e855f71aa0eaf5416f172720d948e783eb11955d0fa6352204b4bb0",
+    "execution.py": "fa54f9367da28efa52b913a8a6e2b0f6025b303a2d953b4534f539220fbef118",
+    "initialization.py": "93c0b1a44f49313131a659803127fc64539c1c12cee8a1d890e776f36859f738",
+    "robot.py": "f917b694af908499370ea11976866377d8a5a5a79c94373f5b959084d35ade2f",
+    "ros_camera.py": "6253f27e40afacc313d562e7b5d8876e45380869ac438e13737b373b0e234245",
+    "site.py": "1d891cef807d62bec00b68a4a15af8c62368adb0ed208a4f43c1baf46bf86baa",
+    "dependencies.py": "689e46180a978e1975523fac5d005f5ce2aa09441b7bc068067e1a4354047a7a",
+    "viewer.py": "5024a85413272a4fbc37397bcf8c3122c2d49597c6945cb8a6823b067155b06f",
+    "action_viewer.py": "9738d2bf08ed91b1d430c4604824e309e9323542cdfcd5190b21efe21c9d4de1"
+  },
+  "node_changes": "model-specific identity and native image transport only; original ROS capture/execution behavior retained"
+}

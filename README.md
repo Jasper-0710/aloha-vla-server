@@ -2,6 +2,10 @@
 
 GPU 服务加载模型后提供 `aloha.vla.v1` HTTP 接口。机器人客户端采集三路 RGB 图像和 14 维双臂状态，将当前观测和语言指令发给服务，再读取返回的双臂动作段。服务端负责模型加载、图像与状态预处理、模型推理和动作换算。机器人客户端负责实机的初始对齐、限位检查和动作下发。
 
+## LingBot-VLA 2.0
+
+LingBot 枕头任务适配器已合入本仓库，使用独立入口 `./serve_lingbot.sh`，复用本仓库的 HTTP 协议和启动器。启动时用 `--checkpoint` 指向本机已有的训练权重；权重不包含在 Git 仓库中。环境准备、启动参数和离线验证见 [LINGBOT.md](LINGBOT.md)。
+
 ## DreamZero（新增独立入口，不影响 ACT）
 
 DreamZero 使用 **`./serve_dreamzero.sh`**，默认 HTTP **8001**；ACT 继续使用 `./serve.sh` 和原来的默认8000。模型加载器、checkpoint、Python环境和进程分开，只共享机器人HTTP协议。支持机器人直接请求服务器IP。

@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "aloha-pillow-inference-lingbot-v2"
+version = "0.2.0"
+description = "LingBot-VLA 2.0 adapter for the standard aloha.vla.v1 HTTP inference service"
+requires-python = ">=3.10"
+dependencies = ["numpy", "Pillow"]
+[project.optional-dependencies]
+client = ["pyarrow", "matplotlib", "opencv-python-headless"]
+[tool.setuptools.packages.find]
+include = ["aloha_vla_server*", "lingbot_pillow_inference*"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]

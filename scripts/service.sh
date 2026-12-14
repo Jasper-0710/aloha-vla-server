@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+LINGBOT_PROJECT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+LINGBOT_ROOT="${LINGBOT_ROOT:-$LINGBOT_PROJECT/../lingbot-vla-v2}"
+ALOHA_VLA_SERVER_ROOT="${ALOHA_VLA_SERVER_ROOT:-$LINGBOT_PROJECT}"
+export PYTHONPATH="$LINGBOT_PROJECT:$ALOHA_VLA_SERVER_ROOT${PYTHONPATH:+:$PYTHONPATH}"
+LINGBOT_DEFAULT_PYTHON="$LINGBOT_ROOT/.venv/bin/python"
+if [[ -x "$LINGBOT_PROJECT/.venv/bin/python" ]]; then
+  LINGBOT_DEFAULT_PYTHON="$LINGBOT_PROJECT/.venv/bin/python"
+fi
+cd "$LINGBOT_PROJECT"
+exec "${ALOHA_VLA_GPU_PYTHON:-${LINGBOT_PYTHON:-$LINGBOT_DEFAULT_PYTHON}}" scripts/manage_server.py "$@"
