@@ -4,6 +4,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
+import triton
 import yaml
 from flash_attn import flash_attn_func
 from torchvision.transforms.v2 import Resize
@@ -18,6 +19,9 @@ from lingbotvla.models.vla.lingbot_vla.modeling_lingbot_vla_v2 import LingbotVla
 def main():
     torch.set_num_threads(4)
     assert torch.cuda.is_available() and torch.cuda.is_bf16_supported()
+    # The fused action expert needs the Triton driver even with --no-compile.
+    target = triton.runtime.driver.active.get_current_target()
+    assert target.backend == 'cuda'
     q = torch.randn(1, 128, 8, 64, device='cuda', dtype=torch.bfloat16)
     result = flash_attn_func(q, q, q)
     torch.cuda.synchronize()
@@ -55,6 +59,7 @@ def main():
         bgr = policy.prepare(fixture['raw_state'], {k: v[..., ::-1] for k, v in frames.items()}, 'BGR')
         assert torch.equal(actual['images'], bgr['images'])
     report = dict(ok=True, torch=torch.__version__, cuda=torch.version.cuda,
+                  triton=triton.__version__, triton_arch=target.arch,
                   device=torch.cuda.get_device_name(0), bf16_flash_attention=True,
                   model_import=True, exact_training_preprocess_keys=keys, rgb_bgr_parity=True,
                   request_prompt_changes_language_tokens=True,

@@ -4,6 +4,12 @@ GPU 服务加载模型后提供 `aloha.vla.v1` HTTP 接口。机器人客户端�
 
 ## LingBot-VLA 2.0
 
+新版 [RECAP 控制台](linbot_vla_server/README.md#recap-客户端选目标) 在机器人实时顶视图上拖红框选抓取物体，点击蓝点选放置位置。通过 `POST /v1/target/submit` 一次提交原始顶视图、指令和坐标。选目标时不运行模型。按 `S` 后用新观测和确认的 `target_id` 请求预测。原服务端页面仍可查看参考画面和动作曲线。
+
+放置任务用 `./serve_linbot.sh --mode place --hint-layout reference_panel --checkpoint <放置权重目录>` 启动。`reference_panel` 拼接带蓝点的冻结图与实时图，`native` 只给实时图加蓝点。两种布局都沿用双臂平滑和动作曲线。放置权重需要配套的 `aloha_release_rgb3` 资源，详见 [放置模式](linbot_vla_server/README.md#用放置权重启动)。
+
+抓取服务支持两套训练布局。按默认画框规则，`--mode pickup --hint-layout native` 只在首次成功推理的主相机图上画红框，`--hint-layout reference_panel` 则持续将带框参考图拼到实时图左侧。网页可切换持续画框或取消画框，并同时查看一次预测的双臂动作曲线。客户端在两种布局下都发送三路原图。运行 `./serve_linbot.sh --demo input/linbo_pickup --hint-layout native --port 8010` 可用样例视频试选目标。`--mode plain` 用于原始三路相机模型。启动命令和权重配置见 [linbot_vla_server 使用说明](linbot_vla_server/README.md)。
+
 LingBot 枕头任务适配器已合入本仓库，使用独立入口 `./serve_lingbot.sh`，复用本仓库的 HTTP 协议和启动器。启动时用 `--checkpoint` 指向本机已有的训练权重；权重不包含在 Git 仓库中。环境准备、启动参数和离线验证见 [LINGBOT.md](LINGBOT.md)。
 
 ## DreamZero（新增独立入口，不影响 ACT）

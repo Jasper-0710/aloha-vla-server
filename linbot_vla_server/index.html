@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>目标选择 · LingBot VLA</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{font:15px/1.55 system-ui,"Noto Sans CJK SC","Microsoft YaHei",sans-serif;color:#16263a;background:#f3f6fa;--blue:#1d58ce;--line:#dce3eb;--muted:#56677c}
+body,h1,h2,p{margin:0}header{background:white;border-bottom:1px solid var(--line)}main,header>div{width:min(1200px,94vw);margin:auto}
+header>div,.row,.brand,.controls,.label,.video,.viewname{display:flex;align-items:center;gap:12px}.row,header>div,.label{justify-content:space-between}
+header>div{height:62px}.brand{font-size:19px;font-weight:720;letter-spacing:-.5px}.brand span{font-weight:420;color:var(--muted);font-size:14px;letter-spacing:0;border-left:1px solid var(--line);padding-left:14px}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.brand svg{width:32px;height:32px;padding:4px;color:white;background:var(--blue);border-radius:9px}
+#badge{background:#fff4dd;color:#874a04;border-radius:6px;padding:5px 11px;font-size:13px}#badge.online{color:#006a54;background:#dff6f0}
+main{padding:22px 0}h1{font-size:25px;letter-spacing:-.4px}h2{font-size:16px}#help{font-size:14px;color:var(--muted);margin-top:3px}
+button,input{font:inherit}button{font-weight:560;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:8px;padding:10px 17px;color:#20324b;background:#fff;border:1px solid #cfd8e4;white-space:nowrap}
+button:hover:enabled{filter:brightness(.95)}button.primary{background:var(--blue);border-color:var(--blue);color:white}button:disabled{opacity:.42;cursor:default}
+:focus-visible{outline:3px solid #98bbff;outline-offset:2px}.views{margin:18px 0 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+section,.task{background:white;border:1px solid var(--line);border-radius:13px;overflow:hidden;box-shadow:0 2px 4px #26395205}.label{padding:13px 16px}.meta,.coords,output{font:13px/1.4 ui-monospace,Consolas,monospace;color:var(--muted)}
+.dot{display:block;width:8px;height:8px;border-radius:50%;background:#93a2b7}.dot.active{background:#0baf84;box-shadow:0 0 0 4px #e6f8f2}.dot.frozen{background:var(--blue);box-shadow:0 0 0 4px #e9f1ff}
+.canvas{position:relative;background:#192634;color:#dce5ee;aspect-ratio:4/3;display:grid;place-items:center}.canvas span{position:absolute;pointer-events:none}canvas{width:100%;height:auto;display:block}#left.edit{cursor:crosshair;touch-action:none}
+.footer{display:flex;align-items:center;min-height:49px;justify-content:space-between;padding:8px 16px;color:var(--muted);font-size:13px;gap:8px}.video{flex:1;gap:10px}input[type=range]{accent-color:var(--blue);min-width:30px;width:100%;flex:1;cursor:pointer}output{white-space:nowrap}
+.minor{font-size:13px;color:var(--blue);border:none;background:none;padding:4px}#play{width:50px}.task{padding:16px 18px;display:flex;align-items:flex-end;gap:18px}.task label{display:block;flex:1;font-size:14px;font-weight:620}.task label span{font-weight:400;color:var(--muted);font-size:12px;margin-left:10px}
+#prompt{display:block;width:100%;padding:10px 12px;border:1px solid #cfd8e4;color:inherit;background:#fafbfd;border-radius:7px;font:400 15px/1.55 system-ui,sans-serif;margin-top:7px}#prompt:disabled{color:var(--muted)}#confirm{min-width:144px}
+#alert{color:#a13919;background:#fff0eb;padding:10px 14px;border-radius:8px;margin-top:12px}a{color:var(--blue);font-weight:550;text-decoration:none}a:hover{text-decoration:underline}
+.hint{padding:14px 18px;margin-bottom:14px}.hint-head,.note{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+#boxModes{display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:3px;border:1px solid var(--line);border-radius:8px;min-width:0}
+#boxModes label{position:relative}#boxModes input{position:absolute;opacity:0}#boxModes span{display:block;padding:4px 10px;border-radius:5px;font-size:14px;cursor:pointer}
+#boxModes input:checked+span{color:#174598;background:#e5edff;font-weight:650}#boxModes input:focus-visible+span{outline:2px solid var(--blue)}#boxModes:disabled{opacity:.55}#boxModes:disabled span{cursor:default}
+#boxRule{margin-top:7px}.note,#boxRule{color:var(--muted);font-size:14px}.note{margin-top:6px}
+.trace{--raw:#aa4c12;--filtered:var(--blue);padding:16px 18px;margin-top:14px}
+.trace-head,.trace-key{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap}.trace-head{justify-content:space-between}
+.trace-key,#traceMessage,.trace-guide{font-size:14px;color:var(--muted)}.trace-guide{margin:6px 0 10px}
+#traceMeta:empty{display:none}#traceMessage,.trace-key{margin-top:12px}.trace-key span{display:inline-flex;align-items:center;gap:7px}
+.trace-key .raw::before,.trace-key .filtered::before{content:"";width:26px;border-top:2px dashed var(--raw)}.trace-key .filtered::before{border-top:3px solid var(--filtered)}
+.trace-grid{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}.trace-grid col:first-child{width:120px}
+.trace-grid thead{background:#f3f6fa}.trace-grid th,.trace-grid td{padding:7px;text-align:center;border-bottom:1px solid var(--line)}.trace-grid th:first-child{text-align:left}
+.trace-grid tbody th{font-size:14px}.trace-grid small{display:block;font-size:12px;color:var(--muted);font-weight:400}.trace-grid canvas{height:88px}
+@media(max-width:580px){.trace{padding:12px 8px}.trace-grid th,.trace-grid td{padding:6px 2px}.trace-grid col:first-child{width:60px}.trace-grid .joint-name{display:none}}
+@media(max-width:780px){.views{grid-template-columns:1fr}.row,.task{flex-direction:column;align-items:stretch;gap:12px}.brand span,.task label span{display:none}.controls button{flex:1}h1{font-size:22px}.views{gap:12px}main{padding:15px 0}.label,.footer{padding:10px 12px}#badge{font-size:12px}}
+</style>
+<header><div><div class="brand"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5"/><circle cx="12" cy="12" r="4"/></svg>LingBot VLA <span>双臂推理服务</span></div><div id="badge">正在连接</div></div></header>
+<main>
+  <div class="row">
+    <div><h1 id="heading">目标选择</h1><p id="help" role="status">等待主相机画面…</p></div>
+    <div class="controls">
+      <button id="reset" disabled><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置目标</button>
+      <button class="primary" id="freeze" disabled><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 8v8m4-8v8"/></svg>冻结视角</button>
+    </div>
+  </div>
+  <div id="alert" role="alert" hidden></div>
+  <div class="views">
+    <section>
+      <div class="label"><div class="viewname"><i class="dot" id="refDot"></i><h2 id="refTitle">冻结画面</h2></div><span id="refStatus" class="meta">等待冻结</span></div>
+      <div class="canvas"><canvas id="left" width="640" height="480" aria-label="在冻结的主相机图像上拖动框选物体"></canvas><span id="leftEmpty">暂无参考图</span></div>
+      <div class="footer"><span id="coords" class="coords">640 × 480</span><button class="minor" disabled id="clear">清除选框</button></div>
+    </section>
+    <section>
+      <div class="label"><div class="viewname"><i class="dot" id="feedDot"></i><h2 id="feedTitle">当前画面</h2></div><span class="meta">cam_high · 640 × 480</span></div>
+      <div class="canvas"><canvas id="right" width="640" height="480" aria-label="主相机当前画面"></canvas><span id="rightEmpty">请从客户端发送预览帧</span></div>
+      <div class="footer"><div class="video" id="video" hidden><button id="play" class="minor">播放</button><input aria-label="视频帧" id="seek" type="range" min="0" value="0" max="1"><output id="frame"></output></div><span id="age">等待画面</span></div>
+    </section>
+  </div>
+  <section class="hint" aria-labelledby="boxTitle">
+    <div class="hint-head">
+      <h2 id="boxTitle">模型主视角红框</h2>
+      <fieldset id="boxModes" aria-labelledby="boxTitle" aria-describedby="boxRule" disabled>
+        <label><input type="radio" name="boxMode" value="auto" checked><span>自动（训练规则）</span></label>
+        <label><input type="radio" name="boxMode" value="on"><span id="showHint">持续画框</span></label>
+        <label><input type="radio" name="boxMode" value="off"><span id="hideHint">取消画框</span></label>
+      </fieldset>
+    </div>
+    <p id="boxRule"></p>
+    <div class="note"><span id="summary"></span><a id="panel" href="#" rel="noopener" target="_blank" hidden>查看模型主视图 ↗</a></div>
+  </section>
+  <div class="task">
+    <label><strong id="promptLabel">任务指令</strong><span>推理请求留空时使用这条指令</span><input id="prompt" autocomplete="off" spellcheck="false" placeholder="输入任务指令"></label>
+    <button class="primary" id="confirm" disabled><svg viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></svg>确认目标</button>
+  </div>
+  <section class="trace" aria-labelledby="traceTitle">
+    <div class="trace-head">
+      <h2 id="traceTitle">双臂动作平滑对比</h2><p id="traceMeta" class="meta"></p>
+    </div>
+    <p id="traceMessage" role="status">等待服务连接…</p>
+    <div id="tracePlot" hidden>
+      <div class="trace-key"><span class="raw">模型原始预测</span><span class="filtered">服务返回目标</span><span id="traceMode"></span></div>
+      <p class="trace-guide">横轴为同一 chunk 内的动作步，各图纵轴独立缩放。图下为最大相邻步变化（原始 → 返回）。</p>
+      <table class="trace-grid" aria-labelledby="traceTitle">
+        <colgroup><col><col><col></colgroup>
+        <thead><tr><th scope="col">动作轴</th><th scope="col">左臂</th><th scope="col">右臂</th></tr></thead>
+        <tbody id="traceRows"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<script type="module">
+import { updateActionTrace } from './action_trace.js';
+const $=id=>document.getElementById(id), left=$('left'), right=$('right');
+const ctx=left.getContext('2d'), feed=right.getContext('2d');
+let state, frameId, frozen, start, selection, busy=false, loading=false, playing=false, wanted=0, shown=-1;
+let refreshing=false, renderVersion=0;
+const error=message=>{$('alert').textContent=message; $('alert').hidden=!message};
+async function request(url,body){
+  const res=await fetch(url,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
+  if(!res.ok) throw new Error((await res.json()).error);
+  return res;
+}
+function buttons(){
+  const edit=state?.stage==='frozen';
+  $('freeze').disabled=busy||!frameId||state?.stage==='ready';
+  $('reset').disabled=busy||state?.stage==='live';
+  $('confirm').disabled=busy||!edit||!selection||start!==null||!$('prompt').value.trim();
+  $('clear').disabled=busy||!edit||!selection;
+  $('prompt').disabled=busy||state?.stage==='ready';
+  $('boxModes').disabled=busy||!state||state.stage==='live';
+  left.classList.toggle('edit',edit&&!busy);
+}
+function paint(){
+  if(frozen) ctx.drawImage(frozen,0,0);
+  else if(frameId) ctx.drawImage(right,0,0);
+  else ctx.clearRect(0,0,640,480);
+  $('leftEmpty').hidden=!!(frozen||frameId);
+  if(selection&&state.stage==='frozen'){
+    const [x,y,u,v]=selection;
+    if(state.mode==='place'){
+      ctx.fillStyle='#0064ff';ctx.strokeStyle='white';ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(x+.5,y+.5,7.5,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.fillRect(x-15,y,31,2);ctx.fillRect(x,y-15,2,31);
+    }else{
+      ctx.fillStyle='#ff0000';
+      const w=u-x+1,h=v-y+1,b=Math.min(4,w,h);
+      ctx.fillRect(x,y,w,b);ctx.fillRect(x,v-b+1,w,b);ctx.fillRect(x,y,b,h);ctx.fillRect(u-b+1,y,b,h);
+    }
+  }
+  $('coords').textContent=selection?`(${selection[0]}, ${selection[1]})`+
+    (state.mode==='place'?'':` → (${selection[2]}, ${selection[3]})`):'640 × 480';
+  buttons();
+}
+function configureTask(){
+  const place=state.mode==='place';
+  $('heading').textContent=place?'放置点选择':'抓取目标选择';
+  document.title=$('heading').textContent+' · LingBot VLA';
+  $('refTitle').textContent=place?'冻结画面 · 用于选点':'冻结画面 · 用于选框';
+  left.setAttribute('aria-label',place?'在冻结的主相机图像上点击放置点':'在冻结的主相机图像上拖动框选物体');
+  $('clear').textContent=place?'清除选点':'清除选框';
+  $('boxTitle').textContent=place?'模型主视角蓝点':'模型主视角红框';
+  $('showHint').textContent=place?'持续显示蓝点':'持续画框';
+  $('hideHint').textContent=place?'隐藏蓝点':'取消画框';
+  $('promptLabel').textContent=place?'放置指令':'抓取指令';
+  $('refStatus').textContent={live:'跟随当前画面',frozen:place?'已冻结 · 点击选点':'已冻结 · 拖动框选',ready:'已锁定'}[state.stage];
+  const help=place?{
+    live:'找到要放置物体的位置，点击「冻结视角」。',
+    frozen:'在左图单击放置位置，核对蓝点和指令后确认目标。可再次点击改选。',
+    ready:'放置点已锁定。要重新选点，点击「重置目标」。'
+  }:{
+    live:'找到想抓取的物体，点击「冻结视角」。',
+    frozen:'在左图拖出红框，核对指令后确认目标。可直接拖动重画。',
+    ready:'目标已锁定。要重新选框，点击「重置目标」。'
+  };
+  $('help').textContent=state.video_frames?help[state.stage]:
+    (state.stage==='live'?'在 RECAP 客户端实时顶视图'+(place?'点击放置点':'拖框选择物体')+'，即可同步画面与指令。也可在这里冻结最近收到的画面。':
+    state.stage==='ready'?'目标与指令已确认。请在 RECAP 客户端操作。在这里重置将使客户端的目标失效。':help.frozen);
+  if(!state.video_frames) $('feedTitle').textContent='最近收到的画面';
+}
+function updateStatus(){
+  const demo=state.video_frames, ready=state.stage==='ready', native=state.hint_layout==='native';
+  $('badge').textContent=demo?'离线预览 · 无动作输出':ready?'目标已确认':'等待选择目标';
+  $('badge').classList.toggle('online',!demo&&ready);
+  $('age').hidden=!!demo;
+  $('age').textContent=state.age_ms==null?'等待客户端提交目标或画面':`最近更新于 ${(state.age_ms/1000).toFixed(1)} 秒前`;
+  $('feedDot').className='dot'+(frameId&&(demo||state.age_ms<2000)?' active':'');
+  const place=state.mode==='place', visibility=place?state.point_mode:state.box_mode;
+  for(const radio of $('boxModes').elements) radio.checked=radio.value===visibility;
+  const hint=place?'蓝点':'红框', views=native?'当前图':'左侧参考图和右侧当前图';
+  const always=`${views}每帧都显示${hint}。`;
+  const first=native?`仅在第 0 帧的当前图上显示${hint}。`:`左侧参考图持续显示${hint}，右侧当前图仅第 0 帧显示${hint}。`;
+  const rules={auto:state.release_point_mode==='persistent'?always:first, on:always, off:`${views}均不添加${hint}。`};
+  const timing={live:'冻结后可选择模式。', frozen:'确认目标后的首次预测即使用此设置。', ready:'切换对下一次组装的模型输入生效。'};
+  $('boxRule').textContent=rules[visibility]+' '+timing[state.stage];
+  const layout=native?'单幅主视图 · 640 × 480。':'参考图与当前图拼接 · 1280 × 480。';
+  $('summary').textContent=layout+(ready?(demo?' 拖动进度条可检查不同帧。':` 已完成 ${state.predictions} 次预测。`):'');
+  $('panel').textContent=native?'查看模型主视图 ↗':'查看拼接图 ↗';
+  $('panel').hidden=!ready;
+  $('panel').href='/v1/panel.png?revision='+state.revision;
+}
+async function render(next){
+  const version=++renderVersion;
+  const old=state, changed=old?.revision!==next.revision;
+  let image;
+  if(changed&&next.stage!=='live'){
+    const response=await request('/v1/reference.png?revision='+next.revision);
+    image=await createImageBitmap(await response.blob());
+    if(version!==renderVersion){image.close();return}
+  }
+  state=next;
+  if(changed){
+    frozen?.close(); frozen=image;start=null;selection=state.mode==='place'?state.point_xy:state.bbox_xyxy;
+    if(!old||next.stage!=='frozen') $('prompt').value=state.prompt;
+    $('refDot').className='dot'+(frozen?' frozen':'');
+    configureTask();
+    paint();
+  }
+  updateStatus();
+  updateActionTrace(next);
+}
+async function change(path,data={}){
+  if(busy)return;
+  busy=true;buttons();error('');
+  try{
+    const response=await request('/v1/target'+path,{revision:state.revision,...data});
+    await render({...state,...await response.json()});
+  }catch(e){error(e.message+'，请检查当前目标后重试。')}
+  finally{busy=false;buttons();updateStatus()}
+}
+async function refresh(){
+  if(busy||refreshing)return;
+  refreshing=true;
+  const before=renderVersion;
+  try{
+    const next=await (await request('/v1/target')).json();
+    if(busy||renderVersion!==before)return;
+    const first=!state;
+    await render(next);
+    if(first&&state.video_frames){
+      $('video').hidden=false;$('feedTitle').textContent='视频回放';
+      $('seek').min=state.first_frame;$('seek').max=state.video_frames-1;
+      wanted=state.first_frame;
+    }
+    if(first) await readFrame();
+  }catch(e){error('无法读取服务状态，请检查连接。')}
+  finally{refreshing=false}
+}
+async function readFrame(){
+  if(loading||!state)return;
+  const demo=state.video_frames,index=wanted;
+  if(demo?shown===index:!state.frame_id||frameId===state.frame_id)return;
+  loading=true;
+  try{
+    const res=await request('/v1/frame.png'+(demo?'?frame='+index:''));
+    const img=await createImageBitmap(await res.blob());
+    frameId=res.headers.get('X-Frame-Id');
+    feed.drawImage(img,0,0); img.close();$('rightEmpty').hidden=true;
+    if(demo){
+      shown=index;$('frame').textContent=`${index} / ${state.video_frames-1}`;
+      $('seek').value=index;
+    }
+    if(!frozen) paint();
+    buttons();updateStatus();
+  }catch(e){error('无法读取主相机画面。')}
+  finally{loading=false}
+}
+function point(e){
+  const r=left.getBoundingClientRect();
+  return [Math.max(0,Math.min(639,Math.floor((e.clientX-r.left)*640/r.width))),
+          Math.max(0,Math.min(479,Math.floor((e.clientY-r.top)*480/r.height)))];
+}
+left.onpointerdown=e=>{
+  if(busy||state?.stage!=='frozen'||e.button!==0||!e.isPrimary)return;
+  if(state.mode==='place'){selection=point(e);paint();return}
+  left.setPointerCapture(e.pointerId);start=point(e);selection=null;paint();
+};
+left.onpointermove=e=>{
+  if(!start||!e.isPrimary)return;
+  const [x,y]=start,[u,v]=point(e);
+  selection=x===u||y===v?null:[Math.min(x,u),Math.min(y,v),Math.max(x,u),Math.max(y,v)];paint();
+};
+left.onpointerup=e=>{if(start&&e.isPrimary){left.onpointermove(e);start=null;paint()}};
+left.onpointercancel=()=>{start=null;selection=null;paint()};
+$('clear').onclick=()=>{selection=null;paint()};
+$('freeze').onclick=()=>change('/freeze',{frame_id:frameId});
+$('reset').onclick=()=>change('/reset');
+$('confirm').onclick=()=>change('',{[state.mode==='place'?'point_xy':'bbox_xyxy']:selection,prompt:$('prompt').value.trim()});
+$('boxModes').onchange=e=>state.mode==='place'?change('/point-mode',{point_mode:e.target.value}):change('/box-mode',{box_mode:e.target.value});
+$('prompt').oninput=buttons;
+$('seek').oninput=e=>{wanted=Number(e.target.value);readFrame()};
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'暂停':'播放'};
+setInterval(()=>{
+  if(!state||loading||document.hidden)return;
+  if(playing)wanted=wanted+5>=state.video_frames?state.first_frame:wanted+5;
+  readFrame();
+},100);
+setInterval(()=>{if(!document.hidden)refresh()},500);
+refresh();
+</script>
+</html>

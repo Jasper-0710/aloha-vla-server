@@ -15,8 +15,15 @@ from .contracts import (
 log = logging.getLogger(__name__)
 
 
-def make_server(address, info, infer):
-    """Serve infer(state, images, prompt) -> action chunk in the declared action space."""
+class RequestError(ValueError):
+    """A client-visible policy precondition failure, not a model failure."""
+    def __init__(self, status, message):
+        super().__init__(message)
+        self.status = status
+
+
+def make_handler(info, infer):
+    """Allow task-specific handlers to reuse the full v1 wire contract."""
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
             self.request.settimeout(10.0)
@@ -40,18 +47,24 @@ def make_server(address, info, infer):
             else:
                 self.reply(404, {'error': 'Unknown route'})
 
+        def read_json(self):
+            size = int(self.headers.get('Content-Length', '0'))
+            if not 0 < size <= MAX_REQUEST_BYTES:
+                raise ValueError('Invalid request size')
+            data = self.rfile.read(size)
+            if len(data) != size:
+                raise ValueError('Incomplete request body')
+            return json.loads(data)
+
+        def predict(self, state, images, prompt, body):
+            return infer(state, images, prompt)
+
         def do_POST(self):
             if self.path != '/v1/predict':
                 self.reply(404, {'error': 'Unknown route'})
                 return
             try:
-                size = int(self.headers.get('Content-Length', '0'))
-                if not 0 < size <= MAX_REQUEST_BYTES:
-                    raise ValueError('Invalid request size')
-                data = self.rfile.read(size)
-                if len(data) != size:
-                    raise ValueError('Incomplete request body')
-                body = json.loads(data)
+                body = self.read_json()
                 if not isinstance(body, dict) or body.get('schema') != SCHEMA:
                     raise ValueError('Invalid request schema')
                 if body.get('model_id') != info.model_id:
@@ -71,8 +84,11 @@ def make_server(address, info, infer):
                 return
             start = time.monotonic()
             try:
-                actions = np.asarray(infer(state, observation.images, prompt)).tolist()
+                actions = np.asarray(self.predict(state, observation.images, prompt, body)).tolist()
                 validate_actions(actions, info.action_shape)
+            except RequestError as exc:
+                self.reply(exc.status, {'error': str(exc)})
+                return
             except Exception:
                 log.exception('Inference failed for request %r', request_id)
                 self.reply(500, {'error': 'Model inference failed or returned an invalid action chunk'})
@@ -83,4 +99,9 @@ def make_server(address, info, infer):
                 'inference_ms': (time.monotonic() - start) * 1000.0,
             })
 
-    return HTTPServer(address, Handler)
+    return Handler
+
+
+def make_server(address, info, infer):
+    """Serve infer(state, images, prompt) -> action chunk in the declared action space."""
+    return HTTPServer(address, make_handler(info, infer))

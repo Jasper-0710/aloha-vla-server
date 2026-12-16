@@ -24,7 +24,7 @@ def sha256(path):
     return value.hexdigest()
 
 
-def observation(state, frames, source_color):
+def observation(state, frames, source_color, *, main_shape=NATIVE_SHAPE):
     state = np.asarray(state, dtype=np.float32)
     if state.shape != (14,) or not np.isfinite(state).all():
         raise ValueError("Expected 14 finite recorded state values")
@@ -33,8 +33,9 @@ def observation(state, frames, source_color):
     images = {}
     for name in CAMERAS:
         frame = np.asarray(frames[name])
-        if frame.dtype != np.uint8 or frame.shape != NATIVE_SHAPE:
-            raise ValueError(f"{name}: expected native uint8 {NATIVE_SHAPE}")
+        shape = main_shape if name == CAMERAS[0] else NATIVE_SHAPE
+        if frame.dtype != np.uint8 or frame.shape != shape:
+            raise ValueError(f"{name}: expected uint8 {shape}")
         images[name] = np.ascontiguousarray(frame if source_color == "RGB" else frame[..., ::-1]).copy()
     return {"state": state.copy(), "images": images}
 
@@ -43,12 +44,15 @@ def checkpoint_files(checkpoint):
     directory = Path(checkpoint).expanduser().resolve()
     if (directory / "hf_ckpt").is_dir():
         directory = directory / "hf_ckpt"
-    # Training exports global_step_N/hf_ckpt; local copies may carry a run
-    # label (for example global_step_7500_wp) without changing their step.
-    match = re.fullmatch(r"global_step_([0-9]+)(?:_[A-Za-z0-9][A-Za-z0-9_.-]*)?", directory.parent.name)
-    if directory.name != "hf_ckpt" or match is None:
-        raise ValueError("Select an explicit global_step_N[/hf_ckpt] or "
-                         "global_step_N_LABEL[/hf_ckpt], not the original base model; "
+    # Flat exports can carry a task and training layout after the numeric step.
+    if directory.name == "hf_ckpt":
+        match = re.fullmatch(r"global_step_([0-9]+)(?:_[A-Za-z0-9][A-Za-z0-9_.-]*)?", directory.parent.name)
+    else:
+        match = re.fullmatch(r"hf_ckpt_([0-9]+)(?:_place|_release)?(?:_one_box|_reference_panel|_native)?",
+                             directory.name)
+    if match is None:
+        raise ValueError("Select an explicit global_step_N[/hf_ckpt], "
+                         "global_step_N_LABEL[/hf_ckpt] or hf_ckpt_N[_place|_release][_one_box|_reference_panel|_native]; "
                          f"got: {directory}")
     index_path = directory / "model.safetensors.index.json"
     index = json.loads(index_path.read_text())
@@ -68,12 +72,19 @@ def data_namespace(value):
     return SimpleNamespace(**data)
 
 
+def bundled_assets(directory):
+    # Keep preprocessing tied to the step, even when several HF exports share a parent.
+    return (directory.parent if directory.name == "hf_ckpt" else directory) / "inference_assets"
+
+
 def checkpoint_assets(directory, assets=None):
     """Prefer preprocessing saved beside a copied training checkpoint."""
     if assets is not None:
         return Path(assets).expanduser().resolve()
-    bundled = directory.parent / "inference_assets"
-    return bundled if bundled.is_dir() else PROJECT / "assets"
+    bundled = bundled_assets(directory)
+    if directory.name == "hf_ckpt" and not bundled.is_dir():
+        return PROJECT / "assets"
+    return bundled
 
 
 def unpack_fused_experts(state_dict):
@@ -93,6 +104,9 @@ def unpack_fused_experts(state_dict):
 
 
 class PillowPolicy:
+    # Only an explicit task adapter can change the internal main-camera canvas.
+    main_shape = NATIVE_SHAPE
+
     def __init__(self, checkpoint, *, assets=None, prompt=PROMPT, num_steps=10,
                  precision="bf16", compile_model=False, memory_fraction=0.9, device="cuda:0"):
         import torch
@@ -245,7 +259,7 @@ class PillowPolicy:
     def prepare(self, state, frames, source_color, *, prompt=None):
         if prompt is not None:
             self.validate_prompt(prompt)
-        value = observation(state, frames, source_color)
+        value = observation(state, frames, source_color, main_shape=self.main_shape)
         raw = {"observation.state": self.torch.from_numpy(value["state"]),
                "task": self.prompt if prompt is None else prompt}
         for name, frame in value["images"].items():
@@ -285,7 +299,8 @@ class PillowPolicy:
         stats = self.transform.normalizer.norm_stats
         state[[0,1,2,3,4,5,7,8,9,10,11,12]] = stats["observation.state.arm.position"]["mean"]
         state[[6,13]] = stats["observation.state.effector.position"]["mean"]
-        frames = {name: np.zeros(NATIVE_SHAPE, dtype=np.uint8) for name in CAMERAS}
+        frames = {name: np.zeros(self.main_shape if name == CAMERAS[0] else NATIVE_SHAPE,
+                                 dtype=np.uint8) for name in CAMERAS}
         timings = [self.infer(state, frames, "RGB", seed=seed)["inference_ms"] for _ in range(count)]
         return dict(self.identity, timings_ms=timings, warm_median_ms=float(np.median(timings[1:])),
                     peak_allocated_gib=self.torch.cuda.max_memory_allocated() / 2**30,
